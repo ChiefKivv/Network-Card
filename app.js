@@ -1,3 +1,4 @@
+
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-app.js";
 
 import {
@@ -48,6 +49,17 @@ const storage = getStorage(app);
 
 
 /* =====================================================
+   EMAILJS CONFIGURATION
+===================================================== */
+
+const EMAILJS_CONFIG = {
+  service_id: "service_booking_alerts",
+  template_id: "template_wzpgp3x",
+  user_id: "2HjAhhD231KHPh9rx"
+};
+
+
+/* =====================================================
    PAGE ELEMENTS
 ===================================================== */
 
@@ -60,20 +72,15 @@ const modal = document.querySelector("#bookingModal");
 const form = document.querySelector("#bookingForm");
 const status = document.querySelector("#bookingStatus");
 
-const submitButton =
-  form.querySelector('button[type="submit"]');
+const submitButton = form.querySelector('button[type="submit"]');
 
-const bookingSuccess =
-  document.querySelector("#bookingSuccess");
+const bookingSuccess = document.querySelector("#bookingSuccess");
 
-const eventDate =
-  form.querySelector('input[name="eventDate"]');
+const eventDate = form.querySelector('input[name="eventDate"]');
 
-
-eventDate.min =
-  new Date()
-    .toISOString()
-    .slice(0, 10);
+eventDate.min = new Date()
+  .toISOString()
+  .slice(0, 10);
 
 
 /* =====================================================
@@ -93,14 +100,9 @@ function escapeHTML(value = "") {
   );
 }
 
-
 function closeBookingModal() {
   modal.classList.remove("show");
-
-  modal.setAttribute(
-    "aria-hidden",
-    "true"
-  );
+  modal.setAttribute("aria-hidden", "true");
 }
 
 
@@ -111,9 +113,7 @@ function closeBookingModal() {
 function isSoundCloudUrl(value) {
   try {
     const url = new URL(value);
-
-    const host =
-      url.hostname.toLowerCase();
+    const host = url.hostname.toLowerCase();
 
     return (
       url.protocol === "https:" &&
@@ -130,19 +130,17 @@ function isSoundCloudUrl(value) {
   }
 }
 
-
 function buildSoundCloudPlayerUrl(trackUrl) {
-  const params =
-    new URLSearchParams({
-      url: trackUrl,
-      auto_play: "false",
-      hide_related: "true",
-      show_comments: "false",
-      show_user: "true",
-      show_reposts: "false",
-      show_teaser: "false",
-      visual: "false"
-    });
+  const params = new URLSearchParams({
+    url: trackUrl,
+    auto_play: "false",
+    hide_related: "true",
+    show_comments: "false",
+    show_user: "true",
+    show_reposts: "false",
+    show_teaser: "false",
+    visual: "false"
+  });
 
   return (
     "https://w.soundcloud.com/player/?" +
@@ -156,6 +154,7 @@ function buildSoundCloudPlayerUrl(trackUrl) {
 ===================================================== */
 
 function showSoundCloudFallback(mix) {
+
   soundCloudHost.hidden = false;
 
   soundCloudHost.innerHTML = `
@@ -197,69 +196,45 @@ function playSoundCloudMix(mix) {
     return;
   }
 
-
   /* Stop direct-upload audio */
 
   player.pause();
   player.removeAttribute("src");
   player.style.display = "none";
 
-
   /* Clear old SoundCloud player */
 
   soundCloudHost.innerHTML = "";
   soundCloudHost.hidden = false;
 
-
   /* Create SoundCloud iframe */
 
-  const iframe =
-    document.createElement("iframe");
+  const iframe = document.createElement("iframe");
 
-  iframe.id =
-    "soundcloudPlayer";
+  iframe.id = "soundcloudPlayer";
+  iframe.width = "100%";
+  iframe.height = "166";
+  iframe.scrolling = "no";
+  iframe.frameBorder = "0";
+  iframe.allow = "autoplay";
 
-  iframe.width =
-    "100%";
+  iframe.title = `SoundCloud player - ${mix.name}`;
 
-  iframe.height =
-    "166";
-
-  iframe.scrolling =
-    "no";
-
-  iframe.frameBorder =
-    "0";
-
-  iframe.allow =
-    "autoplay";
-
-  iframe.title =
-    `SoundCloud player - ${mix.name}`;
-
-  iframe.src =
-    buildSoundCloudPlayerUrl(
-      mix.soundcloudUrl
-    );
-
-
-  soundCloudHost.appendChild(
-    iframe
+  iframe.src = buildSoundCloudPlayerUrl(
+    mix.soundcloudUrl
   );
 
+  soundCloudHost.appendChild(iframe);
 
   soundCloudHost.scrollIntoView({
     behavior: "smooth",
     block: "center"
   });
 
+  /* Leave iframe visible if widget API is unavailable */
 
-  /* If widget API is not available, leave iframe visible */
+  if (!window.SC || !window.SC.Widget) {
 
-  if (
-    !window.SC ||
-    !window.SC.Widget
-  ) {
     console.warn(
       "SoundCloud Widget API did not load. Leaving iframe visible."
     );
@@ -267,16 +242,9 @@ function playSoundCloudMix(mix) {
     return;
   }
 
+  const widget = window.SC.Widget(iframe);
 
-  const widget =
-    window.SC.Widget(
-      iframe
-    );
-
-
-  /* =================================================
-     READY
-  ================================================= */
+  /* READY */
 
   widget.bind(
     window.SC.Widget.Events.READY,
@@ -286,12 +254,6 @@ function playSoundCloudMix(mix) {
         "SoundCloud widget READY:",
         mix.soundcloudUrl
       );
-
-
-      /*
-        User clicked PLAY already.
-        Try to start playback.
-      */
 
       try {
         widget.play();
@@ -305,58 +267,34 @@ function playSoundCloudMix(mix) {
     }
   );
 
-
-  /* =================================================
-     PLAY
-  ================================================= */
+  /* PLAY */
 
   widget.bind(
     window.SC.Widget.Events.PLAY,
     () => {
-
-      console.log(
-        "SoundCloud playback started."
-      );
-
+      console.log("SoundCloud playback started.");
     }
   );
 
-
-  /* =================================================
-     PAUSE
-  ================================================= */
+  /* PAUSE */
 
   widget.bind(
     window.SC.Widget.Events.PAUSE,
     () => {
-
-      console.log(
-        "SoundCloud playback paused."
-      );
-
+      console.log("SoundCloud playback paused.");
     }
   );
 
-
-  /* =================================================
-     FINISH
-  ================================================= */
+  /* FINISH */
 
   widget.bind(
     window.SC.Widget.Events.FINISH,
     () => {
-
-      console.log(
-        "SoundCloud playback finished."
-      );
-
+      console.log("SoundCloud playback finished.");
     }
   );
 
-
-  /* =================================================
-     ERROR
-  ================================================= */
+  /* ERROR */
 
   widget.bind(
     window.SC.Widget.Events.ERROR,
@@ -367,17 +305,11 @@ function playSoundCloudMix(mix) {
         error
       );
 
-      /*
-        Only replace the player if SoundCloud itself
-        reports an actual widget error.
-      */
-
-      showSoundCloudFallback(
-        mix
-      );
+      showSoundCloudFallback(mix);
 
     }
   );
+
 }
 
 
@@ -393,15 +325,9 @@ async function playMix(mix) {
     mix.sourceType === "soundcloud" &&
     mix.soundcloudUrl
   ) {
-
-    playSoundCloudMix(
-      mix
-    );
-
+    playSoundCloudMix(mix);
     return;
-
   }
-
 
   /* DIRECT FIREBASE AUDIO */
 
@@ -409,7 +335,6 @@ async function playMix(mix) {
   soundCloudHost.innerHTML = "";
 
   player.style.display = "";
-
 
   if (!mix.url) {
 
@@ -419,13 +344,9 @@ async function playMix(mix) {
     );
 
     return;
-
   }
 
-
-  player.src =
-    mix.url;
-
+  player.src = mix.url;
 
   try {
 
@@ -440,11 +361,11 @@ async function playMix(mix) {
 
   }
 
-
   player.scrollIntoView({
     behavior: "smooth",
     block: "center"
   });
+
 }
 
 
@@ -456,40 +377,24 @@ async function loadMixes() {
 
   try {
 
-    const snap =
-      await getDocs(
-        query(
-          collection(
-            db,
-            "mixes"
-          ),
-          orderBy(
-            "createdAt",
-            "desc"
-          ),
-          limit(50)
-        )
-      );
+    const snap = await getDocs(
+      query(
+        collection(db, "mixes"),
+        orderBy("createdAt", "desc"),
+        limit(50)
+      )
+    );
 
+    const mixes = [];
 
-    const mixes =
-      [];
+    for (const docSnap of snap.docs) {
 
-
-    for (
-      const docSnap
-      of snap.docs
-    ) {
-
-      const data =
-        docSnap.data();
-
+      const data = docSnap.data();
 
       const mix = {
         ...data,
         id: docSnap.id
       };
-
 
       /* SOUNDCLOUD */
 
@@ -498,14 +403,10 @@ async function loadMixes() {
         data.soundcloudUrl
       ) {
 
-        mixes.push(
-          mix
-        );
+        mixes.push(mix);
 
         continue;
-
       }
-
 
       /* DIRECT UPLOAD */
 
@@ -513,27 +414,16 @@ async function loadMixes() {
         continue;
       }
 
-
       try {
 
-        mix.url =
-          await getDownloadURL(
-            ref(
-              storage,
-              data.storagePath
-            )
-          );
-
-
-        mix.sourceType =
-          mix.sourceType ||
-          "upload";
-
-
-        mixes.push(
-          mix
+        mix.url = await getDownloadURL(
+          ref(storage, data.storagePath)
         );
 
+        mix.sourceType =
+          mix.sourceType || "upload";
+
+        mixes.push(mix);
 
       } catch (err) {
 
@@ -553,154 +443,107 @@ async function loadMixes() {
     ================================================= */
 
     const latest =
-      mixes.find(
-        m => m.isLatest
-      ) ||
+      mixes.find(m => m.isLatest) ||
       mixes[0];
 
+    latestEl.innerHTML = latest
+      ? `
+        <div class="latest-card">
 
-    latestEl.innerHTML =
-      latest
+          <span class="eyebrow">
+            LATEST MIX
+          </span>
 
-        ? `
-          <div class="latest-card">
+          <strong>
+            ${escapeHTML(latest.name)}
+          </strong>
 
-            <span class="eyebrow">
-              LATEST MIX
-            </span>
+          <button
+            class="play-latest"
+            data-mix-id="${escapeHTML(latest.id)}"
+            type="button"
+          >
+            ▶ PLAY
+          </button>
 
-            <strong>
-              ${escapeHTML(
-                latest.name
-              )}
-            </strong>
+        </div>
+      `
 
-            <button
-              class="play-latest"
-              data-mix-id="${escapeHTML(
-                latest.id
-              )}"
-              type="button"
-            >
-              ▶ PLAY
-            </button>
-
-          </div>
-        `
-
-        : `
-          <div class="empty">
-            No mixes have been published yet.
-          </div>
-        `;
+      : `
+        <div class="empty">
+          No mixes have been published yet.
+        </div>
+      `;
 
 
     /* =================================================
        MORE MIXES
     ================================================= */
 
-    const otherMixes =
-      mixes.filter(
-        m =>
-          !latest ||
-          m.id !== latest.id
-      );
+    const otherMixes = mixes.filter(
+      m => !latest || m.id !== latest.id
+    );
 
+    listEl.innerHTML = otherMixes.length
+      ? otherMixes.map(
+          m => `
+            <button
+              class="mix-row"
+              data-mix-id="${escapeHTML(m.id)}"
+              type="button"
+            >
 
-    listEl.innerHTML =
-      otherMixes.length
+              <span>
+                ${escapeHTML(m.name)}
+              </span>
 
-        ? otherMixes
-            .map(
-              m => `
-                <button
-                  class="mix-row"
-                  data-mix-id="${escapeHTML(
-                    m.id
-                  )}"
-                  type="button"
-                >
+              <b>▶</b>
 
-                  <span>
-                    ${escapeHTML(
-                      m.name
-                    )}
-                  </span>
+            </button>
+          `
+        ).join("")
 
-                  <b>
-                    ▶
-                  </b>
-
-                </button>
-              `
-            )
-            .join("")
-
-        : `
-          <div class="empty">
-            More mixes coming soon.
-          </div>
-        `;
+      : `
+        <div class="empty">
+          More mixes coming soon.
+        </div>
+      `;
 
 
     /* =================================================
        CONNECT PLAY BUTTONS
     ================================================= */
 
-    const byId =
-      new Map(
-        mixes.map(
-          m => [
-            m.id,
-            m
-          ]
-        )
-      );
-
+    const byId = new Map(
+      mixes.map(m => [m.id, m])
+    );
 
     document
-      .querySelectorAll(
-        "[data-mix-id]"
-      )
-      .forEach(
-        btn => {
+      .querySelectorAll("[data-mix-id]")
+      .forEach(btn => {
 
-          btn.addEventListener(
-            "click",
-            async () => {
+        btn.addEventListener(
+          "click",
+          async () => {
 
-              const mix =
-                byId.get(
-                  btn.dataset.mixId
-                );
+            const mix = byId.get(
+              btn.dataset.mixId
+            );
 
-
-              if (mix) {
-
-                await playMix(
-                  mix
-                );
-
-              }
-
+            if (mix) {
+              await playMix(mix);
             }
-          );
 
-        }
-      );
+          }
+        );
 
+      });
 
   } catch (err) {
 
-    console.error(
-      "Mix load failed",
-      err
-    );
+    console.error("Mix load failed", err);
 
-
-    latestEl.innerHTML =
-      "";
-
+    latestEl.innerHTML = "";
 
     listEl.innerHTML = `
       <div class="empty">
@@ -710,6 +553,7 @@ async function loadMixes() {
     `;
 
   }
+
 }
 
 
@@ -719,35 +563,26 @@ async function loadMixes() {
 
 document
   .querySelector("#bookingOpen")
-  .onclick =
-    () => {
+  .onclick = () => {
 
-      bookingSuccess.hidden =
-        true;
+    bookingSuccess.hidden = true;
 
-      status.textContent =
-        "";
+    status.textContent = "";
 
-      submitButton.hidden =
-        false;
+    submitButton.hidden = false;
 
-      modal.classList.add(
-        "show"
-      );
+    modal.classList.add("show");
 
-      modal.setAttribute(
-        "aria-hidden",
-        "false"
-      );
+    modal.setAttribute(
+      "aria-hidden",
+      "false"
+    );
 
-    };
-
+  };
 
 document
   .querySelector("#bookingClose")
-  .onclick =
-    closeBookingModal;
-
+  .onclick = closeBookingModal;
 
 modal.addEventListener(
   "click",
@@ -760,7 +595,6 @@ modal.addEventListener(
   }
 );
 
-
 document.addEventListener(
   "keydown",
   e => {
@@ -769,13 +603,144 @@ document.addEventListener(
       e.key === "Escape" &&
       modal.classList.contains("show")
     ) {
-
       closeBookingModal();
-
     }
 
   }
 );
+
+
+/* =====================================================
+   EMAILJS BOOKING FIELD MAPPING
+===================================================== */
+
+function bookingEmailParams(data) {
+
+  const value = (...keys) => {
+
+    for (const key of keys) {
+
+      const v = String(
+        data[key] ?? ""
+      ).trim();
+
+      if (v) {
+        return v;
+      }
+
+    }
+
+    return "Not provided";
+
+  };
+
+  return {
+
+    name: value(
+      "requesterName",
+      "name"
+    ),
+
+    event_type: value(
+      "eventType",
+      "event_type"
+    ),
+
+    event_date: value(
+      "eventDate",
+      "event_date",
+      "date"
+    ),
+
+    event_time: value(
+      "eventTime",
+      "requestedTime",
+      "requestTime",
+      "event_time",
+      "requested_time",
+      "time"
+    ),
+
+    genre: value("genre"),
+
+    email: value("email"),
+
+    phone: value("phone"),
+
+    deposit_method: value(
+      "depositMethod",
+      "preferredDepositMethod",
+      "depositPreference",
+      "deposit_method",
+      "deposit",
+      "paymentMethod"
+    ),
+
+    details: value("details")
+
+  };
+
+}
+
+
+/* =====================================================
+   SEND BOOKING EMAIL NOTIFICATION
+===================================================== */
+
+async function sendBookingNotification(data) {
+
+  const controller = new AbortController();
+
+  const timeout = setTimeout(
+    () => controller.abort(),
+    10000
+  );
+
+  try {
+
+    const response = await fetch(
+      "https://api.emailjs.com/api/v1.0/email/send",
+      {
+        method: "POST",
+
+        headers: {
+          "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify({
+
+          ...EMAILJS_CONFIG,
+
+          template_params:
+            bookingEmailParams(data)
+
+        }),
+
+        signal: controller.signal
+
+      }
+    );
+
+    if (!response.ok) {
+
+      throw new Error(
+        "EmailJS returned HTTP " +
+        response.status
+      );
+
+    }
+
+    console.log(
+      "Booking email notification accepted by EmailJS."
+    );
+
+  } finally {
+
+    clearTimeout(timeout);
+
+  }
+
+}
 
 
 /* =====================================================
@@ -788,22 +753,21 @@ form.addEventListener(
 
     e.preventDefault();
 
+    if (submitButton.disabled) {
+      return;
+    }
 
     if (!form.reportValidity()) {
       return;
     }
 
-
-    const fd =
-      new FormData(form);
+    const fd = new FormData(form);
 
 
-    /* Honeypot */
+    /* Honeypot spam protection */
 
     if (
-      (
-        fd.get("website") || ""
-      ).trim()
+      (fd.get("website") || "").trim()
     ) {
 
       status.textContent =
@@ -813,100 +777,98 @@ form.addEventListener(
 
     }
 
+    fd.delete("website");
 
-    fd.delete(
-      "website"
+    const data = Object.fromEntries(
+      fd.entries()
     );
 
 
-    const data =
-      Object.fromEntries(
-        fd.entries()
-      );
+    /* Clean booking information */
 
-
-    data.genre =
-      (
-        data.genre ||
-        "Open Format"
-      ).trim();
-
+    data.genre = (
+      data.genre || "Open Format"
+    ).trim();
 
     data.eventType =
       data.eventType.trim();
 
-
     data.requesterName =
       data.requesterName.trim();
-
 
     data.email =
       data.email.trim();
 
-
     data.phone =
       data.phone.trim();
 
-
-    data.details =
-      (
-        data.details ||
-        ""
-      ).trim();
-
+    data.details = (
+      data.details || ""
+    ).trim();
 
     if (!data.details) {
       delete data.details;
     }
 
-
     data.createdAt =
-      new Date()
-        .toISOString();
+      new Date().toISOString();
 
+    data.status = "NEW";
 
-    data.status =
-      "NEW";
+    status.textContent = "Submitting…";
 
-
-    status.textContent =
-      "Submitting…";
-
-
-    submitButton.disabled =
-      true;
+    submitButton.disabled = true;
 
 
     try {
 
+
+      /* =============================================
+         STEP 1: SAVE BOOKING TO FIREBASE
+      ============================================= */
+
       await addDoc(
-        collection(
-          db,
-          "bookings"
-        ),
+        collection(db, "bookings"),
         data
       );
 
 
-      form.reset();
+      /* =============================================
+         STEP 2: SEND EMAIL NOTIFICATION
 
+         Email failure will not cancel the booking.
+      ============================================= */
+
+      try {
+
+        await sendBookingNotification(data);
+
+      } catch (emailError) {
+
+        console.warn(
+          "Booking saved; email notification not confirmed.",
+          emailError
+        );
+
+      }
+
+
+      /* =============================================
+         STEP 3: SHOW SUCCESS MESSAGE
+      ============================================= */
+
+      form.reset();
 
       eventDate.min =
         new Date()
           .toISOString()
           .slice(0, 10);
 
+      status.textContent = "";
 
-      status.textContent =
-        "";
+      submitButton.hidden = true;
 
-
-      submitButton.hidden =
-        true;
-
-
-      bookingSuccess.hidden =
-        false;
+      bookingSuccess.hidden = false;
 
 
     } catch (err) {
@@ -916,15 +878,12 @@ form.addEventListener(
         err
       );
 
-
       status.textContent =
         "Unable to submit right now. Please call/text 347-771-7483.";
 
-
     } finally {
 
-      submitButton.disabled =
-        false;
+      submitButton.disabled = false;
 
     }
 
